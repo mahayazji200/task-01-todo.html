@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>قائمة مهامي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #13121c;
+      color: #f1f0f7;
+      padding: 50px 16px;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* العنوان */
+    header {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    header h1 {
+      color: #f5c518;
+      font-size: 34px;
+    }
+
+    header p {
+      color: #8a87a3;
+      font-size: 14px;
+    }
+
+    /* حقل الإدخال وزر الإضافة */
+    .add-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    #taskInput {
+      flex: 1;
+      background: #1c1b2e;
+      border: 2px solid #34324a;
+      border-radius: 12px;
+      padding: 14px;
+      color: #f1f0f7;
+      font-family: inherit;
+      font-size: 15px;
+    }
+
+    #addBtn {
+      background: #f5c518;
+      border: none;
+      border-radius: 12px;
+      padding: 0 25px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* الفلاتر وزر الحذف */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 25px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+    }
+
+    .filter-btn,
+    #clearBtn {
+      background: #1c1b2e;
+      border: 1px solid #34324a;
+      color: #8a87a3;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      color: #f5c518;
+      border-color: #f5c518;
+    }
+
+    #clearBtn {
+      color: #e5484d;
+      border-color: #e5484d;
+    }
+
+    /* المهام */
+    #taskList {
+      list-style: none;
+    }
+
+    .task {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #1c1b2e;
+      border: 1px solid #34324a;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+
+    .task input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: #f5c518;
+      cursor: pointer;
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 16px;
+      word-break: break-word;
+    }
+
+    /* المهمة المنجزة */
+    .task.done .task-text {
+      text-decoration: line-through;
+      color: #8a87a3;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #8a87a3;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .delete-btn:hover {
+      color: #e5484d;
+    }
+
+    /* عداد المهام ورسالة القائمة الفارغة */
+    .counter {
+      text-align: center;
+      color: #8a87a3;
+      font-size: 14px;
+      margin-top: 20px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #8a87a3;
+      padding: 30px 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- العنوان -->
+    <header>
+      <h1>قائمة مهامي</h1>
+      <p>نظّم يومك خطوة بخطوة</p>
+    </header>
+
+    <!-- حقل الإدخال وزر الإضافة -->
+    <div class="add-form">
+      <input type="text" id="taskInput" placeholder="اكتب مهمة جديدة...">
+      <button id="addBtn">إضافة</button>
+    </div>
+
+    <!-- الفلاتر وزر الحذف -->
+    <div class="toolbar">
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">الكل</button>
+        <button class="filter-btn" data-filter="active">النشطة</button>
+        <button class="filter-btn" data-filter="done">المنجزة</button>
+      </div>
+      <button id="clearBtn">مسح المنجزة</button>
+    </div>
+
+    <!-- المهام -->
+    <ul id="taskList"></ul>
+
+    <!-- عداد المهام -->
+    <p class="counter" id="counter"></p>
+
+  </div>
+
+  <script>
+    // العناصر من الصفحة
+    const taskInput = document.getElementById("taskInput");
+    const addBtn = document.getElementById("addBtn");
+    const taskList = document.getElementById("taskList");
+    const clearBtn = document.getElementById("clearBtn");
+    const counter = document.getElementById("counter");
+    const filterBtns = document.querySelectorAll(".filter-btn");
+
+    // قائمة المهام والفلتر الحالي
+    let tasks = loadTasks();
+    let currentFilter = "all";
+
+    // تحميل المهام المحفوظة في المتصفح
+    function loadTasks() {
+      try {
+        return JSON.parse(localStorage.getItem("tasks")) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // حفظ المهام في المتصفح حتى لا تضيع عند التحديث
+    function saveTasks() {
+      try {
+        localStorage.setItem("tasks", JSON.stringify(tasks));
+      } catch (e) {}
+    }
+
+    // عرض المهام على الصفحة
+    function renderTasks() {
+      taskList.innerHTML = "";
+
+      const visibleTasks = tasks.filter(function (task) {
+        if (currentFilter === "active") return !task.done;
+        if (currentFilter === "done") return task.done;
+        return true;
+      });
+
+      if (visibleTasks.length === 0) {
+        taskList.innerHTML = '<li class="empty">لا توجد مهام هنا</li>';
+      }
+
+      visibleTasks.forEach(function (task) {
+        const li = document.createElement("li");
+        li.className = "task" + (task.done ? " done" : "");
+
+        // مربع الإنجاز
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.done;
+        checkbox.addEventListener("change", function () {
+          task.done = checkbox.checked;
+          saveTasks();
+          renderTasks();
+        });
+
+        // نص المهمة
+        const span = document.createElement("span");
+        span.className = "task-text";
+        span.textContent = task.text;
+
+        // زر الحذف
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "delete-btn";
+        deleteBtn.textContent = "✕";
+        deleteBtn.title = "حذف";
+        deleteBtn.addEventListener("click", function () {
+          tasks = tasks.filter(function (t) { return t.id !== task.id; });
+          saveTasks();
+          renderTasks();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(span);
+        li.appendChild(deleteBtn);
+        taskList.appendChild(li);
+      });
+
+      // تحديث العداد
+      const remaining = tasks.filter(function (t) { return !t.done; }).length;
+      counter.textContent = "المهام المتبقية: " + remaining + " من " + tasks.length;
+    }
+
+    // إضافة مهمة جديدة
+    function addTask() {
+      const text = taskInput.value.trim();
+      if (text === "") {
+        taskInput.focus();
+        return;
+      }
+      tasks.push({ id: Date.now(), text: text, done: false });
+      taskInput.value = "";
+      saveTasks();
+      renderTasks();
+    }
+
+    addBtn.addEventListener("click", addTask);
+
+    // الإضافة بالضغط على Enter
+    taskInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") addTask();
+    });
+
+    // الفلاتر
+    filterBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        filterBtns.forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderTasks();
+      });
+    });
+
+    // مسح المهام المنجزة
+    clearBtn.addEventListener("click", function () {
+      tasks = tasks.filter(function (t) { return !t.done; });
+      saveTasks();
+      renderTasks();
+    });
+
+    // أول عرض عند فتح الصفحة
+    renderTasks();
+  </script>
+</body>
+</html>
